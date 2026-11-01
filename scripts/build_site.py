@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """우아병원 정적 사이트 생성기 → _site/.  사용: python scripts/build_site.py  (data/hospitals.json.gz 필요: scripts/build_data.py)"""
+from urllib.parse import quote
 import sys, json, gzip, re, shutil, time, collections
 sys.stdout.reconfigure(encoding="utf-8")
 sys.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parent))
@@ -7,6 +8,12 @@ from common import *
 
 SRC = json.loads(gzip.decompress((ROOT / "data" / "hospitals.json.gz").read_bytes()).decode("utf-8"))
 H = SRC["items"]; ASOF = "2026년 3월"
+# 우아진료비 연결: data/xl_jinryo.json = {"시도|시군구|병원명": "슬러그"} (우아진료비 빌드가 내보낸 xl_slugs.json 복사본)
+try:
+    XL_JIN = json.load(open(ROOT / "data" / "xl_jinryo.json", encoding="utf-8"))
+except Exception:
+    XL_JIN = {}
+XL_PATHS = {}   # 우아진료비가 역링크할 수 있게 해당 병원 경로를 내보낸다
 DAYS = ["월", "화", "수", "목", "금", "토", "일"]
 
 def table(heads, rows, num=()):
@@ -28,6 +35,8 @@ for i, r in enumerate(H):
     base = sl(r["n"]) + ("-" + sl(r["e"]) if r["e"] else ""); s = base; n = 2
     while s in used[(r["s"], r["g"])]: s = "%s-%d" % (base, n); n += 1
     used[(r["s"], r["g"])].add(s); r["slug"] = s; r["path"] = "/h/%s/%s/%s/" % (r["s"], r["g"], s)
+    _k = "%s|%s|%s" % (r["s"], r["g"], r["n"])
+    if _k in XL_JIN and _k not in XL_PATHS: XL_PATHS[_k] = r["path"]
     depts = [d for d, _ in r["dp"]]
     r["dset"] = set()
     if r["t"] in ("치과의원", "치과병원"): r["dset"].add("치과")
@@ -116,6 +125,9 @@ def page_h(r):
     if r["e"]: ch.append((r["e"] + " 병원·의원", "%s%s/" % (sgp(r["s"], r["g"]), r["e"])))
     for d in sorted(r["dset"])[:3]: ch.append(("%s %s" % (r["g"], d), "/dept/%s/%s/%s/" % (d, r["s"], r["g"])))
     if r["sun"]: ch.append((r["g"] + " 일요일 진료", "/open/일요일/%s/%s/" % (r["s"], r["g"])))
+    _k = "%s|%s|%s" % (r["s"], r["g"], r["n"])
+    if _k in XL_JIN and XL_PATHS.get(_k) == r["path"]:
+        ch.insert(0, ("💰 비급여 가격표(도수치료·MRI·병실료)", "https://wooajinryo.wooahouse.com/hospital/%s/" % quote(XL_JIN[_k])))
     body = f"""
 <div class="page-head"><h1>{nm(r)} — {esc(r['g'])} {r['t']} 전화번호·진료시간</h1><p>{esc(reg)}{(' · ' + esc(r['e'])) if r['e'] else ''}</p></div>
 {lead}
@@ -242,6 +254,7 @@ def page_dept_sido(d, s):
     write(path, layout(path, f"{SIDO_FULL.get(s, s)} {d} {len(lst):,}곳 — 시군구별 병원·의원", f"{SIDO_FULL.get(s, s)} {d} 병원·의원 {len(lst):,}곳을 시군구별로 정리했습니다.", body, [(f"{SIDO_FULL.get(s, s)}에 {d}는 몇 곳 있나요?", f"공공데이터 기준 {len(lst):,}곳입니다.")], [("홈", "/"), ("진료과별", "/dept/"), (d, "/dept/%s/" % d), (s, path)]), "0.6")
     for g in sorted(sgs): page_dept_sg(d, s, g)
 
+XL_DIS_DEPTS = set(['가정의학과', '결핵과', '내과', '마취통증의학과', '방사선종양학과', '병리과', '비뇨의학과', '산부인과', '성형외과', '소아청소년과', '신경과', '신경외과', '심장혈관흉부외과', '안과', '영상의학과', '예방의학과', '외과', '응급의학과', '이비인후과', '재활의학과', '정신건강의학과', '정형외과', '직업환경의학과', '진단검사의학과', '치과', '피부과', '핵의학과'])  # 우아질병 진료과 페이지가 있는 진료과(link_medical.py 로 갱신)
 def page_dept(d):
     lst = BY_DEPT[d]; sc = collections.Counter(r["s"] for r in lst); path = "/dept/%s/" % d
     top = lst[:30]
@@ -253,7 +266,7 @@ def page_dept(d):
 <h2 class="group-title">🏆 의사 수가 많은 {d} TOP 30</h2>
 {table(['병원', '종별', '지역', '전화', '의사'], [['<a href="%s">%s</a>' % (r["path"], nm(r)), r["t"], esc(r["s"] + " " + r["g"]), esc(r["tel"] or "-"), "%d명" % r["dr"]] for r in top])}
 <p class="note">{NOTE}</p>
-{chips([("진료과별", "/dept/"), ("지역별", "/region/")])}
+{chips([("진료과별", "/dept/"), ("지역별", "/region/")] + ([("📊 %s 다빈도 질병·환자 통계" % d, "https://wooadisease.wooahouse.com/dept/%s/" % quote(d))] if d in XL_DIS_DEPTS else []))}
 """
     faq = [(f"전국에 {d}는 몇 곳인가요?", f"공공데이터 기준 {len(lst):,}곳입니다."), (f"{d}는 어떤 진료를 하나요?", "각 병원의 진료과목은 병원 페이지에서 확인할 수 있습니다.")]
     write(path, layout(path, f"{d} 전국 {len(lst):,}곳 — 지역별 병원·의원 전화번호", f"전국 {d} 병원·의원 {len(lst):,}곳을 지역별로 정리. 전화번호·진료시간·의사 수.", body, faq, [("홈", "/"), ("진료과별", "/dept/"), (d, path)], coupang=True), "0.8")
@@ -516,6 +529,7 @@ def main():
     (OUT / ".nojekyll").write_text("", encoding="utf-8")
     nf = layout("/404.html", "페이지를 찾을 수 없습니다", "요청한 페이지를 찾을 수 없습니다.", '<div class="page-head"><h1>페이지를 찾을 수 없습니다</h1></div><div class="chips"><a class="chip" href="/">홈</a><a class="chip" href="/region/">지역별 병원</a></div>', None, None, noindex=True)
     (OUT / "404.html").write_text(nf, encoding="utf-8")
+    json.dump(XL_PATHS, open(ROOT / "data" / "xl_paths.json", "w", encoding="utf-8"), ensure_ascii=False)
     print("pages", len(WRITTEN), "elapsed", round(time.time() - t0), "s")
     verify()
 
