@@ -446,7 +446,7 @@ def page_about():
 <div class="page-head"><h1>데이터 설명</h1><p>정보의 출처와 한계</p></div>
 <h2 class="group-title">📚 출처</h2><p class="lead">건강보험심사평가원 ‘전국 병의원 및 약국 현황’({ASOF} 기준)과 병원정보서비스·의료기관별상세정보서비스를 사용했습니다. 병원 {len(H):,}곳의 종별, 주소, 전화, 개설일, 의사 수, 진료과목(전문의 수), 병상, 보유 장비, 진료시간·점심시간·휴진, 주차, 교통, 응급실 정보를 반영했습니다.</p>
 <h2 class="group-title">⚠️ 한계</h2><p class="lead">{NOTE} 진료시간은 병원이 신고한 경우에만 있으며 {len([r for r in H if r['h']]):,}곳({len([r for r in H if r['h']]) * 100 // len(H)}%)에 해당합니다. 일요일·야간·토요일 진료 목록은 진료시간이 있는 병원만 포함해 실제보다 적을 수 있습니다. 진료과별 목록은 의원·병원·종합병원·상급종합(치과·한의원은 종별 기준)을 대상으로 하며 이 사이트는 의료 상담이나 병원 추천·평가를 제공하지 않습니다.</p>
-<h2 class="group-title">📬 문의·정정</h2><p class="lead">오류 제보는 <a href="mailto:ingmaster83@gmail.com">ingmaster83@gmail.com</a> 으로 보내 주세요.</p>
+<h2 class="group-title">📬 문의·정정</h2><p class="lead">오류 제보는 <a href="mailto:wooahouse02@gmail.com">wooahouse02@gmail.com</a> 으로 보내 주세요.</p>
 """
     write("/about/", layout("/about/", "데이터 설명 — 출처와 한계", "우아병원 데이터 출처(건강보험심사평가원)와 진료시간 정보의 한계를 공개합니다.", body, None, [("홈", "/"), ("데이터 설명", "/about/")]), "0.5")
 
@@ -456,7 +456,7 @@ def page_privacy():
 <p class="lead">우아병원(wooahospital.wooahouse.com, 이하 “서비스”)은 회원가입·로그인을 요구하지 않으며 이용자의 개인정보를 직접 수집하지 않습니다.</p>
 <h3>자동 수집 정보</h3><p class="lead">서비스 개선을 위해 Google Analytics로 방문자 수·페이지뷰 등 익명 통계를 수집하며, Google AdSense와 쿠팡 파트너스는 맞춤 광고를 위해 쿠키를 사용할 수 있습니다. 쿠키는 브라우저 설정에서 비활성화할 수 있습니다. (<a href="https://policies.google.com/privacy">Google 개인정보처리방침</a>, <a href="https://policies.google.com/technologies/ads">Google 광고 정책</a>)</p>
 <h3>쿠팡 파트너스</h3><p class="lead">일부 페이지에는 쿠팡 파트너스 활동의 일환으로 광고가 포함되어 있으며 이에 따른 수수료를 제공받을 수 있습니다.</p>
-<h3>문의</h3><p class="lead"><a href="mailto:ingmaster83@gmail.com">ingmaster83@gmail.com</a></p>
+<h3>문의</h3><p class="lead"><a href="mailto:wooahouse02@gmail.com">wooahouse02@gmail.com</a></p>
 <p class="note">최종 수정일: 2026년 10월 24일</p>
 """
     write("/privacy/", layout("/privacy/", "개인정보처리방침", "우아병원 개인정보처리방침", body, None, [("홈", "/"), ("개인정보처리방침", "/privacy/")]), sitemap=False)
